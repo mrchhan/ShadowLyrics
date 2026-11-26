@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+requests>=2.31
+Pillow>=10.0
+# Native desktop window (optional — without it the app opens in your browser)
+pywebview>=5.0
+# Local, free transcription (optional — or set OPENAI_API_KEY instead)
+faster-whisper>=1.0

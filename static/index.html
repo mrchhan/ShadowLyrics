@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowLyrics — Cinematic Lyric Videos</title>
+<style>
+  :root{--bg:#0b0c10;--panel:#14161d;--line:#262a35;--text:#e9e6df;--mute:#8f93a0;--gold:#e8b85c;--gold2:#ffcf7a;--err:#ff7a7a;--ok:#7ad3a0}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1d1a14 0%,var(--bg) 60%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+  header{padding:28px 20px 8px;max-width:1080px;margin:auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-family:Georgia,serif;font-weight:400;letter-spacing:.18em;margin:0;font-size:26px}
+  h1 b{color:var(--gold);font-weight:400}
+  header span{color:var(--mute);font-size:13px;letter-spacing:.08em}
+  main{max-width:1080px;margin:auto;padding:12px 20px 60px;display:grid;grid-template-columns:1fr 360px;gap:20px}
+  @media(max-width:880px){main{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;margin-bottom:16px}
+  h2{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 14px;font-weight:600}
+  h2 i{font-style:normal;color:var(--mute);margin-right:8px}
+  label{display:block;font-size:12px;color:var(--mute);margin:10px 0 5px;letter-spacing:.04em}
+  input[type=text],input[type=number],select,textarea{width:100%;background:#0e1016;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 11px;font:inherit}
+  textarea{min-height:220px;font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media(max-width:560px){.row3{grid-template-columns:1fr 1fr}}
+  button{background:#1d212b;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+  button:hover{border-color:var(--gold)}
+  button.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;border:0;font-weight:700;letter-spacing:.08em;width:100%;padding:14px;font-size:15px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button{padding:7px 12px;font-size:13px}
+  .tabs button.on{border-color:var(--gold);color:var(--gold)}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mute);cursor:pointer}
+  .drop.has{border-color:var(--gold);color:var(--text)}
+  .hint{font-size:12px;color:var(--mute);margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;user-select:none}
+  .chip.on{border-color:var(--gold);color:var(--gold);background:#1e1a10}
+  .chip.off{opacity:.45}
+  .results{max-height:220px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:9px}
+  .results div{padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+  .results div:hover{background:#1a1d26}
+  .tag{font-size:10px;padding:2px 6px;border-radius:5px;margin-left:6px;border:1px solid var(--line);color:var(--mute)}
+  .tag.s{color:var(--ok);border-color:#2c5a43}
+  .bar{height:8px;background:#0e1016;border-radius:99px;overflow:hidden;margin:12px 0 6px}
+  .bar div{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s}
+  #log{font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+  video{width:100%;border-radius:10px;background:#000;margin-top:10px}
+  .err{color:var(--err)} .ok{color:var(--ok)}
+  .sticky{position:sticky;top:16px}
+  .links a{color:var(--gold);margin-right:14px;font-size:13px}
+  .note{font-size:12px;color:var(--mute);background:#0e1016;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:10px}
+  .banner{max-width:1080px;margin:8px auto 0;padding:0 20px}
+  .banner div{background:#1e1a10;border:1px solid #5a4620;border-radius:12px;padding:12px 14px;font-size:13px}
+  .banner a{color:var(--gold);cursor:pointer}
+  .keyrow{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+  .keyrow:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .keyrow .row{grid-template-columns:1fr auto auto}
+  .keyrow .st{font-size:12px;margin-top:5px;min-height:16px}
+  .keyrow a{color:var(--gold);font-size:12px}
+  input[type=password]{width:100%;background:#0e1016;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 11px;font:inherit}
+  input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;background:#0e1016;padding:3px}
+  .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SHADOW<b>LYRICS</b></h1><span>CINEMATIC LYRIC VIDEOS · SHADOW CREATIVE STUDIO</span>
+  <button id="keysBtn" style="margin-left:auto">⚙ My API keys</button>
+</header>
+<div class="banner" id="keyBanner" hidden><div>
+  <b>Use your own API keys.</b> ShadowLyrics doesn't come with any keys. Without them you still get online lyrics search, your own clips and photos, animated backgrounds and every text effect.
+  Add your <b>own</b> free Pexels/Pixabay key for stock footage, or your own OpenAI key for AI images and translation. <a id="bannerOpen">Add my keys →</a> &nbsp;·&nbsp; <a id="bannerHide">Continue without keys</a>
+</div></div>
+<main>
+<div>
+  <section id="keysPanel" hidden>
+    <h2>Your API keys</h2>
+    <div class="hint" id="keysModeNote"></div>
+    <div class="keyrow">
+      <label>Pexels — free stock videos</label>
+      <div class="row"><input type="password" id="k_PEXELS_API_KEY" autocomplete="off" placeholder="Paste your Pexels API key"><button data-test="PEXELS_API_KEY">Test</button><button data-clear="PEXELS_API_KEY">Remove</button></div>
+      <div class="st" id="s_PEXELS_API_KEY"></div>
+      <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Get a free key: sign up at pexels.com/api → “Your API Key”</a>
+    </div>
+    <div class="keyrow">
+      <label>Pixabay — free stock videos (optional second source)</label>
+      <div class="row"><input type="password" id="k_PIXABAY_API_KEY" autocomplete="off" placeholder="Paste your Pixabay API key"><button data-test="PIXABAY_API_KEY">Test</button><button data-clear="PIXABAY_API_KEY">Remove</button></div>
+      <div class="st" id="s_PIXABAY_API_KEY"></div>
+      <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Get a free key: log in at pixabay.com → API docs page shows your key</a>
+    </div>
+    <div class="keyrow">
+      <label>OpenAI — AI images, translation, cloud transcription (paid, billed to you)</label>
+      <div class="row"><input type="password" id="k_OPENAI_API_KEY" autocomplete="off" placeholder="sk-…"><button data-test="OPENAI_API_KEY">Test</button><button data-clear="OPENAI_API_KEY">Remove</button></div>
+      <div class="st" id="s_OPENAI_API_KEY"></div>
+      <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Create a key at platform.openai.com/api-keys (add billing credit first)</a>
+    </div>
+    <div class="row" style="margin-top:16px"><button class="primary" id="saveKeys" style="padding:11px">SAVE MY KEYS</button><button id="closeKeys">Close</button></div>
+    <div class="hint" id="keysMsg"></div>
+  </section>
+  <section>
+    <h2><i>01</i>Song</h2>
+    <div class="drop" id="audioDrop">Tap to choose the song's audio (MP3, WAV, M4A, FLAC)</div>
+    <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+    <div class="row">
+      <div><label>Song title</label><input type="text" id="title" placeholder="Title"></div>
+      <div><label>Artist</label><input type="text" id="artist" placeholder="Artist"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><i>02</i>Lyrics</h2>
+    <div class="tabs" id="lyrTabs">
+      <button data-t="fetch" class="on">Find online</button>
+      <button data-t="transcribe">Transcribe from audio</button>
+      <button data-t="paste">Paste / type</button>
+    </div>
+    <div id="t-fetch">
+      <div class="row"><input type="text" id="q" placeholder="Search song or artist"><button id="searchBtn">Search lyrics</button></div>
+      <div class="results" id="results" hidden></div>
+      <div class="hint">Searches LRCLIB (free, synced lyrics). Picking a result puts it in the editor below so you can fix anything.</div>
+    </div>
+    <div id="t-transcribe" hidden>
+      <button id="transBtn">Transcribe vocals with Whisper</button>
+      <div class="hint" id="transHint">Upload the audio first. The result goes into the editor so you can correct it.</div>
+    </div>
+    <div id="t-paste" hidden><div class="hint">Paste plain lyrics (one line per lyric line) or synced LRC with [mm:ss.xx] times.</div></div>
+    <div class="row">
+      <div><label>Song language</label><select id="lang1">
+        <option value="auto">Auto-detect</option><option value="en">English</option><option value="ur">Urdu — اردو</option>
+        <option value="hi">Hindi — हिन्दी</option><option value="bn">Bengali — বাংলা</option><option value="ar">Arabic — العربية</option></select></div>
+      <div><label>Second language (shown together)</label><select id="lang2">
+        <option value="none">None — one language</option><option value="en">English</option><option value="ur">Urdu — اردو</option>
+        <option value="hi">Hindi — हिन्दी</option><option value="bn">Bengali — বাংলা</option><option value="ar">Arabic — العربية</option>
+        <option value="roman">Roman (Roman Urdu / Hinglish)</option></select></div>
+    </div>
+    <label>Lyrics editor</label>
+    <textarea id="lyrics" dir="auto" placeholder="[00:12.40]First line of the song&#10;[00:16.10]Second line…&#10;&#10;…or just plain lines without times"></textarea>
+    <div id="secondBox" hidden>
+      <label>Second language lyrics — same line order, or LRC with times</label>
+      <textarea id="lyrics2" dir="auto" style="min-height:160px" placeholder="One line per lyric line, matching the editor above. Leave empty to translate automatically when rendering."></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="translateBtn">Translate automatically</button>
+        <select id="layout"><option value="stacked">Second language smaller, below</option><option value="equal">Both the same size</option></select>
+      </div>
+      <div class="hint" id="trHint"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="align" checked> If lyrics have no times, match them to the vocals automatically (needs Whisper)</label>
+  </section>
+
+  <section>
+    <h2><i>03</i>Look</h2>
+    <label>Visuals</label>
+    <div class="chips" id="visualChips">
+      <span class="chip on" data-v="mix">Mix (stock + AI)</span>
+      <span class="chip" data-v="stock">Stock footage</span>
+      <span class="chip" data-v="ai">AI images</span>
+      <span class="chip" data-v="mine">My clips & photos</span>
+      <span class="chip" data-v="text">Animated backgrounds</span>
+    </div>
+    <div class="hint" id="keysHint"></div>
+    <div id="mineBox" hidden style="margin-top:10px">
+      <div class="drop" id="mediaDrop">Tap to add your own clips / photos (used in order)</div>
+      <input type="file" id="mediaFiles" multiple accept="video/*,image/*" hidden>
+    </div>
+    <label>Mood / theme (guides stock search and AI images)</label>
+    <input type="text" id="mood" placeholder="e.g. rainy city at night, golden hour romance, desert road trip">
+    <div class="row3">
+      <div><label>Style</label><select id="style">
+        <option value="cinematic">Cinematic (teal & orange)</option><option value="dreamy">Dreamy</option>
+        <option value="noir">Noir (B&W)</option><option value="neon">Neon</option><option value="clean">Clean</option></select></div>
+      <div><label>Format</label><select id="format">
+        <option value="16:9">16:9 YouTube</option><option value="9:16">9:16 Reels / TikTok / Shorts</option><option value="1:1">1:1 Square</option></select></div>
+      <div><label>Text animation</label><select id="animation">
+        <option value="focus">Cinematic focus-pull</option><option value="karaoke">Karaoke highlight</option>
+        <option value="rise">Rise & fade</option><option value="typewriter">Typewriter</option><option value="fade">Simple fade</option></select></div>
+      <div><label>Text size</label><select id="textSize"><option value="large" selected>Large</option><option value="xl">Extra large</option><option value="medium">Medium</option></select></div>
+      <div><label>English font</label><select id="font"><option>Anton</option><option>Montserrat</option><option>Lora</option></select></div>
+      <div><label>Text position</label><select id="position"><option value="center">Centre</option><option value="bottom">Bottom</option></select></div>
+      <div><label>Scene length (sec)</label><input type="number" id="scene" value="7" min="3" max="20"></div>
+      <div><label>Text colour</label><input type="color" id="textColor" value="#ffffff"></div>
+      <div><label>Highlight colour</label><input type="color" id="hiColor" value="#ffc857"></div>
+      <div><label>Second language colour</label><input type="color" id="altColor" value="#ffd98a"></div>
+      <div><label>Speed</label><select id="quality"><option value="standard">Best look</option><option value="fast">Faster render</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="backdrop" checked> Soft shadow behind lyrics (keeps text readable on bright footage)</label>
+    <label class="check"><input type="checkbox" id="upper" checked> UPPERCASE English lyrics</label>
+    <div class="hint">Urdu, Hindi, Bengali and Arabic use built-in Noto fonts automatically (Nastaliq for Urdu). Visuals are searched in English — for non-English songs add a mood/theme above, or add English as the second language.</div>
+    <label class="check"><input type="checkbox" id="letterbox" checked> Cinema letterbox bars (16:9)</label>
+  </section>
+
+  <section>
+    <h2><i>04</i>Music rights</h2>
+    <label>What gives you the right to publish this song?</label>
+    <select id="rights"><option value="">Choose…</option></select>
+    <label>Licence / permission note (kept with your video)</label>
+    <input type="text" id="rightsNote" placeholder="e.g. Epidemic Sound licence #, Suno Pro plan, email from label">
+    <label>On-screen credit (shown at the end)</label>
+    <input type="text" id="credit" placeholder="e.g. Music: Artist — Song (licensed via …)">
+    <div class="note">Platforms identify music by its <b>audio</b>, not the visuals. A video only stays up for good when you own the song or have a licence for it. Edits that hide a song from detection still count as infringement and can bring strikes, so ShadowLyrics doesn't do that. Safe sources: your own songs, YouTube Audio Library, Pixabay Music, Epidemic Sound or Artlist (with a subscription), AI music on a commercial plan, and public-domain recordings.</div>
+  </section>
+</div>
+
+<div><div class="sticky">
+  <section>
+    <h2>Render</h2>
+    <button class="primary" id="renderBtn">CREATE VIDEO</button>
+    <div class="bar"><div id="bar"></div></div>
+    <div id="stage" class="hint">Ready.</div>
+    <div id="out"></div>
+    <div id="log"></div>
+  </section>
+  <section>
+    <h2>Recent videos</h2>
+    <div id="recent" class="hint">—</div>
+  </section>
+</div></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let audio = null, mediaIds = [], visual = "mix", cfg = {};
+
+const KEY_NAMES = ["PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY"];
+let keyMode = "local";
+function browserKeys() { try { return JSON.parse(localStorage.getItem("shadowlyrics_keys") || "{}"); } catch (e) { return {}; } }
+function setBrowserKeys(k) { try { localStorage.setItem("shadowlyrics_keys", JSON.stringify(k)); } catch (e) {} }
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({}, opts.headers || {});
+  if (keyMode === "browser") {
+    const k = browserKeys();
+    if (Object.keys(k).length) opts.headers["X-ShadowLyrics-Keys"] = btoa(unescape(encodeURIComponent(JSON.stringify(k))));
+  }
+  const r = await fetch(path, opts);
+  const isJson = (r.headers.get("content-type") || "").includes("json");
+  const data = isJson ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((data && data.detail) || r.statusText);
+  return data;
+}
+
+// ---- config
+function loadConfig() { return api("/api/config").then(c => {
+  cfg = c;
+  if ($("rights").options.length <= 1) for (const [k, v] of Object.entries(c.rights)) $("rights").add(new Option(v, k));
+  $("keyBanner").hidden = c.stock || c.ai_images || localStorage.getItem("shadowlyrics_banner_closed") === "1";
+  document.querySelectorAll("#visualChips .chip").forEach(x => x.classList.remove("off"));
+  const miss = [];
+  if (!c.stock) miss.push("stock footage (add a Pexels or Pixabay key)");
+  if (!c.ai_images) miss.push("AI images (add an OpenAI key)");
+  $("keysHint").textContent = miss.length ? "Not set up yet: " + miss.join(", ") + ". Those scenes fall back to animated backgrounds." : "Stock footage and AI images are ready.";
+  if (!c.stock) document.querySelector('[data-v=stock]').classList.add("off");
+  if (!c.ai_images) document.querySelector('[data-v=ai]').classList.add("off");
+  const w = c.whisper;
+  $("trHint").textContent = c.translate ? "Automatic translation uses your OpenAI key." : "Automatic translation needs an OpenAI key — you can paste the second language yourself.";
+  $("transHint").textContent = (w.local || w.openai) ? "Upload the audio first. The result goes into the editor so you can correct it." : "Transcription isn't set up: install faster-whisper or add an OpenAI key.";
+}).catch(e => $("stage").innerHTML = `<span class="err">${e.message}</span>`); }
+
+// ---- your own API keys
+async function loadKeys() {
+  const st = await api("/api/settings");
+  keyMode = st.mode;
+  const held = browserKeys();
+  $("keysModeNote").innerHTML = keyMode === "browser"
+    ? "This is a shared website. Your keys are kept <b>only in this browser</b> and sent with your own requests. The server never stores them, and nobody else can use them. Each person who uses this site adds their own keys."
+    : "Your keys are saved <b>only on this computer</b>, in the app's <code>.env</code> file. That file is never uploaded to GitHub, and every person who downloads ShadowLyrics adds their own keys.";
+  KEY_NAMES.forEach(n => {
+    const has = keyMode === "browser" ? !!held[n] : st.keys[n].set;
+    const hint = keyMode === "browser" ? (held[n] ? "…" + held[n].slice(-4) : "") : st.keys[n].hint;
+    $("k_" + n).value = "";
+    $("k_" + n).placeholder = has ? `Saved ${hint} — paste a new key to replace it` : $("k_" + n).dataset.ph || $("k_" + n).placeholder;
+    $("k_" + n).dataset.ph = $("k_" + n).dataset.ph || $("k_" + n).placeholder;
+    $("s_" + n).innerHTML = has ? '<span class="ok">Key saved</span>' : '<span style="color:var(--mute)">Not added — optional</span>';
+  });
+}
+function openKeys() { $("keysPanel").hidden = false; $("keysPanel").scrollIntoView({behavior: "smooth"}); }
+$("keysBtn").onclick = openKeys;
+$("bannerOpen").onclick = openKeys;
+$("bannerHide").onclick = () => { localStorage.setItem("shadowlyrics_banner_closed", "1"); $("keyBanner").hidden = true; };
+$("closeKeys").onclick = () => { $("keysPanel").hidden = true; };
+document.querySelectorAll("[data-test]").forEach(b => b.onclick = async () => {
+  const n = b.dataset.test; $("s_" + n).textContent = "Testing…";
+  try {
+    const r = await api("/api/settings/test", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name: n, value: $("k_" + n).value})});
+    $("s_" + n).innerHTML = `<span class="${r.ok ? "ok" : "err"}">${r.message}</span>`;
+  } catch (e) { $("s_" + n).innerHTML = `<span class="err">${e.message}</span>`; }
+});
+document.querySelectorAll("[data-clear]").forEach(b => b.onclick = async () => {
+  const n = b.dataset.clear;
+  if (keyMode === "browser") { const k = browserKeys(); delete k[n]; setBrowserKeys(k); }
+  else await api("/api/settings", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({clear: [n]})});
+  await loadKeys(); await loadConfig(); $("keysMsg").textContent = "Key removed.";
+});
+$("saveKeys").onclick = async () => {
+  const updates = {};
+  KEY_NAMES.forEach(n => { const v = $("k_" + n).value.trim(); if (v) updates[n] = v; });
+  if (!Object.keys(updates).length) { $("keysMsg").textContent = "Paste at least one key first."; return; }
+  try {
+    if (keyMode === "browser") setBrowserKeys(Object.assign(browserKeys(), updates));
+    else await api("/api/settings", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(updates)});
+    await loadKeys(); await loadConfig();
+    $("keysMsg").innerHTML = '<span class="ok">Saved. Stock footage / AI features now use your keys.</span>';
+  } catch (e) { $("keysMsg").innerHTML = `<span class="err">${e.message}</span>`; }
+};
+loadKeys().then(loadConfig).catch(e => $("stage").innerHTML = `<span class="err">${e.message}</span>`);
+
+// ---- audio
+$("audioDrop").onclick = () => $("audioFile").click();
+$("audioFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("audioDrop").textContent = "Uploading " + f.name + "…";
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    audio = await api("/api/audio", {method: "POST", body: fd});
+    $("audioDrop").textContent = `♪ ${f.name} · ${Math.floor(audio.duration/60)}:${String(Math.round(audio.duration%60)).padStart(2,"0")}`;
+    $("audioDrop").classList.add("has");
+    if (!$("title").value) {
+      const base = f.name.replace(/\.[^.]+$/, ""); const parts = base.split(" - ");
+      if (parts.length > 1) { $("artist").value = parts[0].trim(); $("title").value = parts.slice(1).join(" - ").trim(); }
+      else $("title").value = base;
+      $("q").value = ($("artist").value + " " + $("title").value).trim();
+    }
+  } catch (err) { $("audioDrop").innerHTML = `<span class="err">${err.message}</span>`; }
+};
+
+// ---- lyrics tabs
+document.querySelectorAll("#lyrTabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#lyrTabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["fetch","transcribe","paste"].forEach(t => $("t-"+t).hidden = t !== b.dataset.t);
+});
+$("searchBtn").onclick = async () => {
+  const q = $("q").value.trim() || ($("artist").value + " " + $("title").value).trim();
+  if (!q) return;
+  $("results").hidden = false; $("results").innerHTML = "<div>Searching…</div>";
+  try {
+    const {results} = await api("/api/lyrics/search?q=" + encodeURIComponent(q));
+    $("results").innerHTML = "";
+    if (!results.length) $("results").innerHTML = "<div>No matches. Try transcribing or pasting instead.</div>";
+    results.forEach(r => {
+      const d = document.createElement("div");
+      d.innerHTML = `<b></b> — <span></span><span class="tag ${r.synced?'s':''}">${r.synced?'SYNCED':'PLAIN'}</span>${r.duration?`<span class="tag">${Math.floor(r.duration/60)}:${String(Math.round(r.duration%60)).padStart(2,"0")}</span>`:""}`;
+      d.querySelector("b").textContent = r.title; d.querySelector("span").textContent = r.artist;
+      d.onclick = () => {
+        $("lyrics").value = r.lyrics;
+        if (!$("title").value) $("title").value = r.title;
+        if (!$("artist").value) $("artist").value = r.artist;
+        $("results").hidden = true;
+        if (audio && r.duration && Math.abs(r.duration - audio.duration) > 4)
+          $("stage").innerHTML = '<span class="err">Heads up: those lyrics are timed for a version of a different length to your audio.</span>';
+      };
+      $("results").appendChild(d);
+    });
+  } catch (e) { $("results").innerHTML = `<div class="err">${e.message}</div>`; }
+};
+$("transBtn").onclick = async () => {
+  if (!audio) return alert("Upload the audio first.");
+  $("transBtn").disabled = true; $("transBtn").textContent = "Transcribing… (can take a few minutes)";
+  try {
+    const r = await api("/api/transcribe", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({audio_id: audio.id, language: $("lang1").value})});
+    $("lyrics").value = r.lrc;
+  } catch (e) { alert(e.message); }
+  $("transBtn").disabled = false; $("transBtn").textContent = "Transcribe vocals with Whisper";
+};
+
+// ---- second language
+const RTL = ["ur", "ar"];
+function setDir(sel, box) { const v = $(sel).value; $(box).dir = RTL.includes(v) ? "rtl" : (v === "auto" ? "auto" : "ltr"); }
+$("lang1").onchange = () => setDir("lang1", "lyrics");
+$("lang2").onchange = () => { $("secondBox").hidden = $("lang2").value === "none"; setDir("lang2", "lyrics2"); };
+$("translateBtn").onclick = async () => {
+  const src = $("lyrics").value.trim(); if (!src) return alert("Add the main lyrics first.");
+  $("translateBtn").disabled = true; $("translateBtn").textContent = "Translating…";
+  try {
+    const r = await api("/api/translate", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: src, target: $("lang2").value, source: $("lang1").value})});
+    $("lyrics2").value = r.text;
+  } catch (e) { alert(e.message); }
+  $("translateBtn").disabled = false; $("translateBtn").textContent = "Translate automatically";
+};
+
+// ---- visuals
+document.querySelectorAll("#visualChips .chip").forEach(c => c.onclick = () => {
+  visual = c.dataset.v;
+  document.querySelectorAll("#visualChips .chip").forEach(x => x.classList.toggle("on", x === c));
+  $("mineBox").hidden = !(visual === "mine" || visual === "mix");
+});
+$("mineBox").hidden = false;
+$("mediaDrop").onclick = () => $("mediaFiles").click();
+$("mediaFiles").onchange = async e => {
+  const fs = [...e.target.files]; if (!fs.length) return;
+  $("mediaDrop").textContent = `Uploading ${fs.length} file(s)…`;
+  const fd = new FormData(); fs.forEach(f => fd.append("files", f));
+  try { const r = await api("/api/media", {method: "POST", body: fd}); mediaIds.push(...r.ids);
+        $("mediaDrop").textContent = `${mediaIds.length} of your clips/photos added (tap to add more)`; $("mediaDrop").classList.add("has"); }
+  catch (err) { $("mediaDrop").innerHTML = `<span class="err">${err.message}</span>`; }
+};
+
+// ---- render
+$("renderBtn").onclick = async () => {
+  if (!audio) return alert("Upload the song audio first.");
+  if (!$("rights").value) { $("rights").focus(); return alert("Choose the music rights basis first (section 04)."); }
+  const lyr = $("lyrics").value.trim();
+  const body = {
+    audio_id: audio.id, lyrics: lyr, lyrics_mode: lyr ? "text" : "transcribe", align: $("align").checked,
+    title: $("title").value, artist: $("artist").value, visual_mode: visual, media_ids: mediaIds,
+    mood: $("mood").value, style: $("style").value, format: $("format").value, animation: $("animation").value,
+    font: $("font").value, position: $("position").value, scene_seconds: +$("scene").value || 7,
+    text_color: $("textColor").value, highlight_color: $("hiColor").value, uppercase: $("upper").checked,
+    letterbox: $("letterbox").checked, quality: $("quality").value,
+    lang1: $("lang1").value, lang2: $("lang2").value, lyrics2: $("lyrics2").value, bilingual_layout: $("layout").value,
+    text_size: $("textSize").value, backdrop: $("backdrop").checked, second_color: $("altColor").value,
+    rights: $("rights").value, rights_note: $("rightsNote").value, credit: $("credit").value
+  };
+  $("renderBtn").disabled = true; $("out").innerHTML = ""; $("log").textContent = "";
+  try { const {id} = await api("/api/render", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); poll(id); }
+  catch (e) { $("stage").innerHTML = `<span class="err">${e.message}</span>`; $("renderBtn").disabled = false; }
+};
+async function poll(id) {
+  try {
+    const j = await api("/api/jobs/" + id);
+    $("bar").style.width = j.progress + "%";
+    $("stage").textContent = `${j.stage} · ${j.progress}%`;
+    $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
+    if (j.status === "done") return done(j);
+    if (j.status === "error") { $("stage").innerHTML = `<span class="err">${j.error}</span>`; $("renderBtn").disabled = false; return; }
+  } catch (e) {}
+  setTimeout(() => poll(id), 1500);
+}
+function done(j) {
+  $("renderBtn").disabled = false;
+  $("stage").innerHTML = '<span class="ok">Your video is ready.</span>';
+  const v = `/api/jobs/${j.id}/video`;
+  $("out").innerHTML = `<video src="${v}" controls playsinline poster="/api/jobs/${j.id}/thumb"></video>
+    <div class="links" style="margin-top:8px"><a href="${v}" download>Download MP4</a><a href="/api/jobs/${j.id}/lrc" download>Lyrics (.lrc)</a><a href="/api/jobs/${j.id}/rights" download>Rights record</a></div>
+    ${j.record && j.record.suggested_description ? `<label>Paste into your upload description</label><textarea style="min-height:90px" readonly>${j.record.suggested_description.replace(/</g,"&lt;")}</textarea>` : ""}`;
+  loadRecent();
+}
+async function loadRecent() {
+  try {
+    const {jobs} = await api("/api/jobs");
+    const done = jobs.filter(j => j.status === "done");
+    $("recent").innerHTML = done.length ? "" : "—";
+    done.forEach(j => { const a = document.createElement("a"); a.href = `/api/jobs/${j.id}/video`; a.textContent = j.video; a.style = "display:block;color:var(--gold);margin:4px 0;font-size:13px"; $("recent").appendChild(a); });
+  } catch (e) {}
+}
+loadRecent();
+</script>
+</body>
+</html>
