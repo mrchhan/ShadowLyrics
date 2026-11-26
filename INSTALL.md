@@ -112,7 +112,7 @@ Open `.env` in Notepad. Lines look like `PEXELS_API_KEY=your-key`. Save the file
 4. **Music rights:** choose what gives you the right to publish the song (required).
 5. Click **CREATE VIDEO**. When it's done, preview it and click **Download MP4**.
 
-Videos are saved in the `data\jobs` folder inside ShadowLyrics.
+Videos are saved in the `data\jobs` folder inside ShadowLyrics. Every video carries the permanent **ShadowLyrics · Shadow Creative Studio** mark (see [LICENSE](LICENSE)).
 
 ## 9. Mac or Linux
 
@@ -160,5 +160,6 @@ Download the new version and copy it over your old folder. **Keep your `.env` fi
 | OpenAI says quota/billing error | Add credit under **Billing** on platform.openai.com |
 | Scenes show only animated backgrounds | No stock/AI key was added, or no clips matched; add keys or a mood/theme |
 | Urdu, Arabic or Hindi shows as boxes | Make sure the `fonts` folder is next to `app.py` (don't move files out of the folder) |
+| “branding files have been modified” | A file in `engine` was changed. Re-download ShadowLyrics, keeping your `.env` |
 | Rendering is slow | Choose **Speed → Faster render**; close other heavy apps |
 | Transcription is slow | Normal on CPU. Use `WHISPER_MODEL=base` for speed, or an OpenAI key |

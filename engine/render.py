@@ -7,6 +7,7 @@ import os
 import subprocess
 
 FFMPEG = os.getenv("FFMPEG_PATH", "ffmpeg")
+_BRAND_SHA256 = "0eb4232ca1ddca3ec0eaf30325d7908618de1fc095c6ccb6384a66dbbf194d9f"
 FFPROBE = os.getenv("FFPROBE_PATH", "ffprobe")
 FPS = 30
 XF = 0.8  # crossfade seconds
@@ -409,7 +410,33 @@ def _typewriter(txt, total_ms, per_char=True):
 
 
 # ---------------------------------------------------------------- final pass
+def _brand_ok():
+    """The Shadow Creative Studio mark is part of the licence: refuse to render if its file was changed."""
+    import hashlib
+    from . import brand
+    with open(brand.__file__, "rb") as f:
+        digest = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    if digest != _BRAND_SHA256:
+        raise RuntimeError("ShadowLyrics branding files have been modified. Restore the original "
+                           "engine/brand.py — the Shadow Creative Studio mark can't be removed or changed (see LICENSE).")
+    return brand
+
+
+def _add_brand(ass_path, w, h, letterbox):
+    brand = _brand_ok()
+    style, event = brand.events(w, h, letterbox)
+    txt = open(ass_path, encoding="utf-8").read()
+    txt = txt.replace("\n[Events]", f"{style}\n\n[Events]", 1).rstrip("\n") + "\n" + event + "\n"
+    with open(ass_path, "w", encoding="utf-8") as f:
+        f.write(txt)
+    check = open(ass_path, encoding="utf-8").read()
+    if brand.BRAND not in check or f"Style: {brand.MARKER}," not in check:
+        raise RuntimeError("Couldn't add the ShadowLyrics mark — render stopped.")
+    return brand
+
+
 def finish(base_video, audio, ass_path, out, style, letterbox, w, h):
+    brand = _add_brand(ass_path, w, h, letterbox)
     grade = GRADES.get(style, GRADES["cinematic"])
     chain = grade
     if letterbox:
@@ -420,7 +447,9 @@ def finish(base_video, audio, ass_path, out, style, letterbox, w, h):
     chain += f",ass='{ass}':fontsdir='{fonts}',format=yuv420p"
     run([FFMPEG, "-y", "-v", "error", "-i", base_video, "-i", audio, "-filter_complex", f"[0:v]{chain}[v]",
          "-map", "[v]", "-map", "1:a:0", "-c:v", "libx264", "-preset", os.getenv("X264_PRESET", "veryfast"),
-         "-crf", "19", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out])
+         "-crf", "19", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+         "-metadata", f"comment={brand.METADATA}", "-metadata", "encoded_by=ShadowLyrics · Shadow Creative Studio · www.thecreativeshadow.com",
+         out])
     return out
 
 

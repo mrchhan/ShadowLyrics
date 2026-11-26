@@ -15,6 +15,7 @@ The same app runs on your **desktop** and on the **web**: a desktop window when 
 | **Cinematic look** | Style grades (Cinematic teal & orange, Dreamy, Noir, Neon, Clean), film grain, vignette, 2.39:1 letterbox bars, crossfades, slow-motion stock clips, and push-in / pull-out / pan camera moves on stills. |
 | **Languages** | Urdu, English, Hindi, Bengali and Arabic, with correct joined letters and right-to-left text. Urdu uses Nastaliq. **Two languages at once**: the second appears under each line (paste it, or translate/transliterate automatically with an OpenAI key, including Roman Urdu / Hinglish). Fonts are picked per line, so mixed-language songs work too. |
 | **Text** | Large by default (Medium / Large / Extra large), thick outline and a soft shadow so it reads on any footage. Animations: focus-pull, karaoke word highlight, rise, typewriter or fade. Fonts: Anton, Montserrat or Lora (bundled). Colours, position and uppercase are all adjustable. Adds a title card on the intro and a credit line at the end. |
+| **Branding** | Every video carries a permanent **ShadowLyrics · Shadow Creative Studio** mark: in the cinema bar on widescreen videos, and at the top on vertical and square ones. The MP4's metadata also names ShadowLyrics. It can't be turned off: the renderer refuses to run if the branding file is altered, and the [LICENSE](LICENSE) forbids removing it. |
 | **Rights** | You choose the rights basis for every video. It's saved as `rights.json` with your licence note, the footage credits and a ready-to-paste upload description. |
 
 > **Installation:** see **[INSTALL.md](INSTALL.md)** for full step-by-step setup.
@@ -71,3 +72,7 @@ static/index.html   the interface (works on phone and desktop)
 fonts/              bundled open-licence fonts (OFL): Anton, Montserrat, Lora + Noto Nastaliq Urdu,
                     Noto Naskh/Sans Arabic, Noto Sans Devanagari, Noto Sans Bengali
 ```
+
+## Licence
+
+Free to use, including for commercial videos. The Shadow Creative Studio mark must stay. See [LICENSE](LICENSE).
