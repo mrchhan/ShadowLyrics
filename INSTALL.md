@@ -61,7 +61,8 @@
 
 1. Open the ShadowLyrics folder and double-click **`Start-ShadowLyrics.bat`**.
 2. **The first run takes a few minutes.** It creates a private Python environment (`.venv`) and installs everything it needs. Later starts take a few seconds.
-3. The app opens in its own window. If the window module isn't available, it opens in your web browser at `http://127.0.0.1:8765` instead.
+3. A **ShadowLyrics** shortcut with the Shadow icon is added to your desktop. Use it to start the app next time.
+4. The app opens in its own window. If the window module isn't available, it opens in your web browser at `http://127.0.0.1:8765` instead.
 
 > If Windows shows “Windows protected your PC”, click **More info**, then **Run anyway**. The `.bat` file only sets up Python and starts the app; you can open it in Notepad to read it.
 

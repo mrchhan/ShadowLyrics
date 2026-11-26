@@ -28,7 +28,11 @@ if __name__ == "__main__":
     try:
         import webview  # pip install pywebview  → native window
         webview.create_window("ShadowLyrics", url, width=1320, height=900, min_size=(900, 640))
-        webview.start()
+        icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icon.png")
+        try:
+            webview.start(icon=icon)  # window icon (Linux/macOS builds; Windows uses the shortcut icon)
+        except TypeError:
+            webview.start()
     except ImportError:
         print(f"ShadowLyrics is running at {url}  (Ctrl+C to quit)")
         webbrowser.open(url)

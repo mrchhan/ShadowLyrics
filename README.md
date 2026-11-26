@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.png" alt="ShadowLyrics icon" width="140"></p>
+
 # ShadowLyrics: cinematic lyric videos
 
 *A Shadow Creative Studio tool.*
