@@ -1,0 +1,5 @@
+# Optional extras — the app works without them
+# Native desktop window (otherwise the app opens in your browser)
+pywebview>=5.0
+# Free transcription on your own PC (otherwise use an OpenAI key, or paste lyrics)
+faster-whisper>=1.0

@@ -7,6 +7,7 @@ PY=$(command -v python3 || command -v python)
 if [ ! -d .venv ]; then
   echo "First run: setting up ShadowLyrics..."
   "$PY" -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements.txt || exit 1
+  .venv/bin/pip install -r requirements-optional.txt || echo "Optional extras skipped — the app still works."
 fi
 [ -f .env ] || cp .env.example .env
 .venv/bin/python desktop.py

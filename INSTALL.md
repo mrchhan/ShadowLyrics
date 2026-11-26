@@ -33,7 +33,7 @@
 
 ## 3. Install Python
 
-1. Go to <https://www.python.org/downloads/> and download **Python 3.10 or newer**.
+1. Go to <https://www.python.org/downloads/> and download **Python 3.10 or newer** (3.12 or 3.13 is the safest choice, because a very new Python may not support every optional extra yet).
 2. Run the installer. **Tick “Add python.exe to PATH”** at the bottom of the first screen, then click **Install Now**.
 3. Check it worked: press **Windows key**, type `cmd`, open **Command Prompt** and run:
    ```
@@ -162,5 +162,6 @@ Download the new version and copy it over your old folder. **Keep your `.env` fi
 | Scenes show only animated backgrounds | No stock/AI key was added, or no clips matched; add keys or a mood/theme |
 | Urdu, Arabic or Hindi shows as boxes | Make sure the `fonts` folder is next to `app.py` (don't move files out of the folder) |
 | “branding files have been modified” | A file in `engine` was changed. Re-download ShadowLyrics, keeping your `.env` |
+| “App window extra skipped” or “Local transcription skipped” during setup | Your Python may be too new for that extra. The app still works (in your browser / without local Whisper). For both extras, install Python 3.12 from python.org, delete the `.venv` folder and run the .bat again: it picks 3.12 automatically |
 | Rendering is slow | Choose **Speed → Faster render**; close other heavy apps |
 | Transcription is slow | Normal on CPU. Use `WHISPER_MODEL=base` for speed, or an OpenAI key |

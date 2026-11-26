@@ -25,17 +25,24 @@ if __name__ == "__main__":
     while not server.started:
         time.sleep(0.1)
     url = f"http://127.0.0.1:{port}"
+    print(f"ShadowLyrics is running at {url}")
+    opened = False
     try:
         import webview  # pip install pywebview  → native window
+        here = os.path.dirname(os.path.abspath(__file__))
+        # Windows needs an .ico for the window icon (a .png crashes the window); other systems use the .png
+        icon = os.path.join(here, "assets", "icon.ico" if os.name == "nt" else "icon.png")
         webview.create_window("ShadowLyrics", url, width=1320, height=900, min_size=(900, 640))
-        icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icon.png")
         try:
-            webview.start(icon=icon)  # window icon (Linux/macOS builds; Windows uses the shortcut icon)
+            webview.start(icon=icon) if os.path.exists(icon) else webview.start()
         except TypeError:
             webview.start()
-    except ImportError:
-        print(f"ShadowLyrics is running at {url}  (Ctrl+C to quit)")
+        opened = True
+    except Exception as e:  # window extra missing or not supported on this PC → use the browser
+        print(f"(Opening in your web browser instead of an app window: {type(e).__name__})")
+    if not opened:
         webbrowser.open(url)
+        print("Leave this window open while you use ShadowLyrics. Close it (or press Ctrl+C) to quit.")
         try:
             while True:
                 time.sleep(1)
