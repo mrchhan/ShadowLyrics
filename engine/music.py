@@ -92,8 +92,12 @@ def get_jamendo_track(track_id: str) -> tuple[dict, str]:
     if not res:
         raise RuntimeError("That track isn't available any more.")
     d = res[0]
-    url = d.get("audiodownload") if d.get("audiodownload_allowed", True) else ""
-    return _track(d), (url or d.get("audio", ""))
+    urls = []
+    if d.get("audiodownload_allowed", True) and d.get("audiodownload"):
+        urls.append(d["audiodownload"])
+    if d.get("audio"):
+        urls.append(d["audio"])  # the stream used for previews — a reliable fallback
+    return _track(d), urls
 
 
 # ---------------------------------------------------------------- links you own
@@ -156,7 +160,9 @@ def download_audio(url: str, dest_base: str, max_mb: int, check=True) -> str:
             raise RuntimeError("Access denied — make sure the file is shared as 'Anyone with the link'.")
         r.raise_for_status()
         ctype = (r.headers.get("content-type") or "").split(";")[0].strip().lower()
-        if ctype.startswith("text/html"):
+        it = r.iter_content(1 << 16)
+        first = next(it, b"")
+        if not looks_like_audio(first):  # judge by the bytes, not the (often wrong) label
             raise RuntimeError("That link opens a web page, not an audio file. Use the file's direct or "
                                "'Anyone with the link' share link.")
         ext = AUDIO_TYPES.get(ctype) or os.path.splitext(urlparse(r.url).path)[1].lower()
@@ -167,7 +173,8 @@ def download_audio(url: str, dest_base: str, max_mb: int, check=True) -> str:
         path = dest_base + ext
         size = 0
         with open(path, "wb") as f:
-            for chunk in r.iter_content(1 << 16):
+            import itertools
+            for chunk in itertools.chain([first], it):
                 size += len(chunk)
                 if size > max_mb * 1024 * 1024:
                     f.close()
@@ -175,6 +182,18 @@ def download_audio(url: str, dest_base: str, max_mb: int, check=True) -> str:
                     raise RuntimeError(f"That file is larger than {max_mb} MB.")
                 f.write(chunk)
     return path
+
+
+def looks_like_audio(head: bytes) -> bool:
+    h = head[:64]
+    if not h:
+        return False
+    if h.lstrip()[:1] in (b"<", b"{"):          # HTML / JSON error pages
+        return False
+    return (h.startswith(b"ID3") or h[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa")
+            or h[:2] == b"\xff\xf1" or h[:2] == b"\xff\xf9"                # MP3 / AAC
+            or h.startswith(b"RIFF") or h.startswith(b"fLaC") or h.startswith(b"OggS")
+            or h[4:8] == b"ftyp")                                               # WAV / FLAC / OGG / M4A
 
 
 def link_name(url: str) -> str:

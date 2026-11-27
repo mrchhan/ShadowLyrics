@@ -245,10 +245,18 @@ def music_search(q: str = "", vocal: int = 1):
 def music_fetch(body: dict):
     """Download a Jamendo track (looked up again by id) and return it with its licence details."""
     try:
-        track, url = M.get_jamendo_track(str(body.get("id", "")))
-        if not url:
-            raise RuntimeError("The artist hasn't allowed downloads for this track.")
-        path = M.download_audio(url, os.path.join(UPLOADS, uuid.uuid4().hex[:12]), MAX_MB, check=False)
+        track, urls = M.get_jamendo_track(str(body.get("id", "")))
+        if not urls:
+            raise RuntimeError("This track can't be downloaded.")
+        path, last = None, None
+        for url in urls:  # download link first, then the preview stream
+            try:
+                path = M.download_audio(url, os.path.join(UPLOADS, uuid.uuid4().hex[:12]), MAX_MB, check=False)
+                break
+            except Exception as e:
+                last = e
+        if not path:
+            raise RuntimeError(f"Couldn't download this track from Jamendo ({last}). Try another song.")
     except Exception as e:
         raise HTTPException(400, str(e))
     audio = _register_audio(path, f"{track['artist']} - {track['title']}")

@@ -342,6 +342,8 @@ def translate_text(text: str, target: str, source: str = "auto") -> str:
     if not idx:
         return text
     goal = {
+        "ur_script": "Rewrite each line in Urdu (Nastaliq) script using the SAME words — transliterate from Hindi/"
+                     "Devanagari or Roman letters into Urdu spelling. Do NOT translate or change the words.",
         "roman": "Transliterate each line into Latin letters exactly as it sounds (e.g. Roman Urdu / Hinglish). "
                  "Do NOT translate the meaning.",
     }.get(target, f"Translate each line into natural, singable {LANGS.get(target, target)}"

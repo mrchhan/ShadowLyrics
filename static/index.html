@@ -45,7 +45,7 @@
   h2 i{font-style:normal;color:var(--red);margin-right:8px}
   label{display:block;font-size:12px;color:var(--mute);margin:10px 0 5px;letter-spacing:.04em}
   input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 11px;font:inherit;transition:border-color .2s,box-shadow .2s}
-  textarea{min-height:220px;font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
+  textarea{unicode-bidi:plaintext;min-height:220px;font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(74,125,255,.18)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
@@ -202,16 +202,17 @@
     <div id="t-paste" hidden><div class="hint">Paste plain lyrics (one line per lyric line) or synced LRC with [mm:ss.xx] times.</div></div>
     <div class="row">
       <div><label>Song language</label><select id="lang1">
-        <option value="auto">Auto-detect</option><option value="en">English</option><option value="ur">Urdu — اردو</option>
+        <option value="ur" selected>Urdu — اردو</option><option value="en">English</option><option value="auto">Auto-detect</option>
         <option value="hi">Hindi — हिन्दी</option><option value="bn">Bengali — বাংলা</option><option value="ar">Arabic — العربية</option></select></div>
       <div><label>Second language (shown together)</label><select id="lang2">
-        <option value="none">None — one language</option><option value="en">English</option><option value="ur">Urdu — اردو</option>
+        <option value="en" selected>English</option><option value="none">None — one language</option><option value="ur">Urdu — اردو</option>
         <option value="hi">Hindi — हिन्दी</option><option value="bn">Bengali — বাংলা</option><option value="ar">Arabic — العربية</option>
         <option value="roman">Roman (Roman Urdu / Hinglish)</option></select></div>
     </div>
     <label>Lyrics editor</label>
     <textarea id="lyrics" dir="auto" placeholder="[00:12.40]First line of the song&#10;[00:16.10]Second line…&#10;&#10;…or just plain lines without times"></textarea>
-    <div id="secondBox" hidden>
+    <div class="note" id="scriptNote" hidden></div>
+    <div id="secondBox">
       <label>Second language lyrics — same line order, or LRC with times</label>
       <textarea id="lyrics2" dir="auto" style="min-height:160px" placeholder="One line per lyric line, matching the editor above. Leave empty to translate automatically when rendering."></textarea>
       <div class="row" style="margin-top:8px">
@@ -459,18 +460,21 @@ $("searchBtn").onclick = async () => {
   if (!q) return;
   $("results").hidden = false; $("results").innerHTML = "<div>Searching…</div>";
   try {
-    const {results} = await api("/api/lyrics/search?q=" + encodeURIComponent(q));
+    let {results} = await api("/api/lyrics/search?q=" + encodeURIComponent(q));
+    const want = $("lang1").value;
+    results = results.map(r => Object.assign(r, {script: scriptOf(r.lyrics)}))
+                     .sort((a, b) => ((b.script === want) - (a.script === want)) || ((b.synced) - (a.synced)));
     $("results").innerHTML = "";
     if (!results.length) $("results").innerHTML = "<div>No matches. Try transcribing or pasting instead.</div>";
     results.forEach(r => {
       const d = document.createElement("div");
-      d.innerHTML = `<b></b> — <span></span><span class="tag ${r.synced?'s':''}">${r.synced?'SYNCED':'PLAIN'}</span>${r.duration?`<span class="tag">${Math.floor(r.duration/60)}:${String(Math.round(r.duration%60)).padStart(2,"0")}</span>`:""}`;
+      d.innerHTML = `<b></b> — <span></span><span class="tag ${r.synced?'s':''}">${r.synced?'SYNCED':'PLAIN'}</span><span class="tag ${r.script===$("lang1").value?'s':''}">${SCRIPT_NAMES[r.script]||r.script}</span>${r.duration?`<span class="tag">${Math.floor(r.duration/60)}:${String(Math.round(r.duration%60)).padStart(2,"0")}</span>`:""}`;
       d.querySelector("b").textContent = r.title; d.querySelector("span").textContent = r.artist;
       d.onclick = () => {
         $("lyrics").value = r.lyrics;
         if (!$("title").value) $("title").value = r.title;
         if (!$("artist").value) $("artist").value = r.artist;
-        $("results").hidden = true;
+        $("results").hidden = true; checkScript();
         if (audio && r.duration && Math.abs(r.duration - audio.duration) > 4)
           $("stage").innerHTML = '<span class="err">Heads up: those lyrics are timed for a version of a different length to your audio.</span>';
       };
@@ -488,10 +492,42 @@ $("transBtn").onclick = async () => {
   $("transBtn").disabled = false; $("transBtn").textContent = "Transcribe vocals with Whisper";
 };
 
+// ---- which script are the lyrics in? (offer Hindi → Urdu script conversion)
+const SCRIPT_NAMES = {ur: "URDU", ar: "ARABIC", hi: "HINDI SCRIPT", bn: "BENGALI", en: "ENGLISH / ROMAN"};
+function scriptOf(t) {
+  t = (t || "").replace(/\[[^\]]*\]/g, "");
+  const c = {ar: (t.match(/[\u0600-\u06FF\u0750-\u077F]/g) || []).length, hi: (t.match(/[\u0900-\u097F]/g) || []).length,
+             bn: (t.match(/[\u0980-\u09FF]/g) || []).length, en: (t.match(/[A-Za-z]/g) || []).length};
+  const best = Object.keys(c).reduce((a, b) => c[b] > c[a] ? b : a);
+  if (!c[best]) return "en";
+  if (best === "ar") return /[ٹڈڑںےۓھکیہگپچژ]/.test(t) ? "ur" : "ar";
+  return best;
+}
+function checkScript() {
+  const sc = scriptOf($("lyrics").value), want = $("lang1").value;
+  const note = $("scriptNote");
+  if (want === "ur" && (sc === "hi" || sc === "en") && $("lyrics").value.trim()) {
+    note.hidden = false;
+    note.innerHTML = `These lyrics are in <b>${sc === "hi" ? "Hindi script" : "English/Roman letters"}</b>, but the song language is Urdu.
+      <div class="row" style="margin-top:8px"><button id="toUrdu">Convert to Urdu script</button><button id="keepScript">Keep as it is</button></div>
+      <div class="hint">Converting keeps the same words and timings, written in Urdu Nastaliq. Needs your OpenAI key. Or search again and pick a result marked URDU.</div>`;
+    $("keepScript").onclick = () => { note.hidden = true; };
+    $("toUrdu").onclick = async () => {
+      const b = $("toUrdu"); b.disabled = true; b.textContent = "Converting…";
+      try {
+        const r = await api("/api/translate", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text: $("lyrics").value, target: "ur_script", source: sc === "hi" ? "hi" : "auto"})});
+        $("lyrics").value = r.text; note.hidden = true;
+      } catch (e) { alert(e.message); b.disabled = false; b.textContent = "Convert to Urdu script"; }
+    };
+  } else note.hidden = true;
+}
+$("lyrics").addEventListener("change", checkScript);
+
 // ---- second language
 const RTL = ["ur", "ar"];
-function setDir(sel, box) { const v = $(sel).value; $(box).dir = RTL.includes(v) ? "rtl" : (v === "auto" ? "auto" : "ltr"); }
-$("lang1").onchange = () => setDir("lang1", "lyrics");
+function setDir(sel, box) { $(box).dir = "auto"; }  // each line follows its own script (Urdu RTL, Hindi/English LTR)
+$("lang1").onchange = () => { setDir("lang1", "lyrics"); checkScript(); };
 $("lang2").onchange = () => { $("secondBox").hidden = $("lang2").value === "none"; setDir("lang2", "lyrics2"); };
 $("translateBtn").onclick = async () => {
   const src = $("lyrics").value.trim(); if (!src) return alert("Add the main lyrics first.");
