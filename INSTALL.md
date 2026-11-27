@@ -6,7 +6,7 @@
 |---|---|
 | Online lyrics search (LRCLIB) | No |
 | Your own clips and photos as backgrounds | No |
-| Animated cinematic backgrounds | No |
+| Animated scenes that move with the music, and beat effects | No |
 | All text styles, languages (Urdu, English, Hindi, Bengali, Arabic), two-language mode | No |
 | Transcribing vocals on your own PC (local Whisper) | No |
 | Stock video clips | Your own **Pexels** and/or **Pixabay** key (free) |
@@ -125,7 +125,7 @@ Open `.env` in Notepad. Lines look like `PEXELS_API_KEY=your-key`. Save the file
    - **Find free music:** search free Creative Commons songs (needs your Jamendo key). Licence, credit and rights are filled in for you.
    - **From a link:** paste a Google Drive, Dropbox or OneDrive link shared as “Anyone with the link”, or a direct link to an audio file on your website. Streaming sites like YouTube and Spotify aren't supported.
 2. **Lyrics:** search online, transcribe, or paste them. Pick the song language and, if you like, a second language to show underneath.
-3. **Look:** choose the visuals, style, format (YouTube 16:9 or Reels/Shorts 9:16), text animation and size.
+3. **Look:** choose **Animated scenes** (no keys needed) or stock/AI visuals, keep **Beat effects** on, and choose the visuals, style, format (YouTube 16:9 or Reels/Shorts 9:16), text animation and size.
 4. **Music rights:** choose what gives you the right to publish the song (required).
 5. Click **CREATE VIDEO**. When it's done, preview it and click **Download MP4**.
 

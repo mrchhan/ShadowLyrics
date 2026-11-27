@@ -82,31 +82,41 @@ def run_job(job_dir: str, audio: str, s: dict, log, progress):
     fmt = s.get("format", "16:9")
     w, h = R.size_for(fmt)
     portrait = h > w
-    style = s.get("style", "cinematic")
+    style = s.get("style", "shadow")
     progress(10, "Planning scenes")
-    scenes = V.build_scenes(lines, duration, float(s.get("scene_seconds", 7)))
+    beat_fx = s.get("beat_fx", True)
+    A = None
+    try:
+        from . import beats as B
+        progress(9, "Listening to the beat")
+        A = B.analyze(audio)
+        log(f"Beat: {len(A['beats'])} beats, {len(A['strong'])} strong")
+    except Exception as e:
+        log(f"Beat analysis skipped ({e})")
+    scenes = V.build_scenes(lines, duration, float(s.get("scene_seconds", 7)),
+                            beats=(A["beats"] if (A and beat_fx) else None))
     log(f"{len(scenes)} scenes")
     V.assign_visuals(scenes, work, s.get("visual_mode", "mix"), s.get("mood", ""), style, portrait, w, h,
-                     user_media=s.get("media_paths"), log=log,
+                     user_media=s.get("media_paths"), log=log, animation=s.get("animation_fx", "auto"),
                      progress=lambda i, n: progress(10 + int(30 * i / n), f"Finding visuals {i}/{n}"))
 
-    # ---- clips
+    # ---- clips (shorter crossfades when cutting on the beat)
+    xf = 0.35 if (beat_fx and A) else R.XF
     clips = []
     for i, sc in enumerate(scenes):
         out = os.path.join(work, f"clip_{i:03d}.mp4")
         try:
-            R.make_clip(sc, i, sc.dur + R.XF, w, h, out, s.get("quality", "standard"))
+            R.make_clip(sc, i, sc.dur + xf, w, h, out, s.get("quality", "standard"), A, style)
         except Exception as e:
-            log(f"Scene {i + 1}: couldn't use that media ({e}); using a generated background")
-            sc.src, _ = V.generated_background(os.path.join(work, f"bg_fix_{i:03d}.jpg"), w, h, i, style)
-            sc.kind = "image"
-            R.make_clip(sc, i, sc.dur + R.XF, w, h, out, s.get("quality", "standard"))
+            log(f"Scene {i + 1}: couldn't use that media ({e}); using an animated scene instead")
+            sc.src, sc.kind = "particles", "anim"
+            R.make_clip(sc, i, sc.dur + xf, w, h, out, s.get("quality", "standard"), A, style)
         clips.append(out)
         progress(40 + int(35 * (i + 1) / len(scenes)), f"Filming scene {i + 1}/{len(scenes)}")
 
     progress(77, "Crossfading scenes")
     base = R.stitch(clips, [sc.dur for sc in scenes], os.path.join(work, "base.mp4"),
-                    R.TRANSITIONS.get(style, ["fade"]))
+                    R.TRANSITIONS.get(style, ["fade"]), xf=xf)
 
     # ---- lyrics + grade + audio
     letterbox = 0
@@ -116,12 +126,15 @@ def run_job(job_dir: str, audio: str, s: dict, log, progress):
     stock_credits = sorted({sc.credit for sc in scenes if sc.credit and "AI" not in sc.credit})
     ass = R.build_ass(lines, w, h, s, s.get("title", ""), s.get("artist", ""), credit, duration, letterbox)
     ass_path = os.path.join(work, "lyrics.ass")
+    strong = A["strong"] if (A and beat_fx) else []
+    if strong:
+        ass = ass.rstrip("\n") + "\n" + "\n".join(R.beat_flash_events(strong, w, h, style)) + "\n"
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write(ass)
     progress(85, "Grading, adding lyrics and music")
     name = _safe(f"{s.get('artist', '')} - {s.get('title', '')}".strip(" -")) or "lyric-video"
     final = os.path.join(job_dir, f"{name} ({fmt.replace(':', 'x')}).mp4")
-    R.finish(base, audio, ass_path, final, style, letterbox, w, h)
+    R.finish(base, audio, ass_path, final, style, letterbox, w, h, strong=strong)
     R.thumbnail(final, os.path.join(job_dir, "thumb.jpg"), min(duration / 2, (lines[0].start + 1) if lines else 2))
 
     # ---- rights record + description text for uploads

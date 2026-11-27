@@ -52,18 +52,24 @@ class Scene:
         return self.end - self.start
 
 
-def build_scenes(lines, duration: float, target: float = 7.0, min_len: float = 2.5) -> list[Scene]:
-    """Cut on lyric line starts roughly every `target` seconds; split long instrumentals."""
+def build_scenes(lines, duration: float, target: float = 7.0, min_len: float = 2.5, beats=None) -> list[Scene]:
+    """Cut on lyric line starts roughly every `target` seconds (snapped to the nearest beat); split long instrumentals."""
+    from .beats import nearest
     cuts = [0.0]
     for l in lines:
         if l.start - cuts[-1] >= target and duration - l.start >= min_len:
-            cuts.append(l.start)
+            c = nearest(beats, l.start) if beats else l.start
+            if c - cuts[-1] >= min_len:
+                cuts.append(c)
     final = []
     edges = cuts + [duration]
     for a, b in zip(edges, edges[1:]):
         n = max(1, round((b - a) / target)) if (b - a) > target * 1.8 else 1
-        for k in range(n):
-            final.append((a + (b - a) * k / n, a + (b - a) * (k + 1) / n))
+        pts = [a + (b - a) * k / n for k in range(n + 1)]
+        if beats:
+            pts = [pts[0]] + [nearest(beats, x, 0.6, 0.6) for x in pts[1:-1]] + [pts[-1]]
+        for x0, x1 in zip(pts, pts[1:]):
+            final.append((x0, x1))
     scenes = []
     for a, b in final:
         txt = " ".join((getattr(l, "vis", "") or l.text) for l in lines if a - 0.01 <= l.start < b)
@@ -177,6 +183,7 @@ def ai_prompt(scene_text, kws, mood, style):
 
 # ---------------------------------------------------------------- generated backgrounds
 PALETTES = {
+    "shadow": [((6, 8, 24), (31, 107, 255)), ((18, 6, 16), (255, 34, 56)), ((10, 8, 28), (122, 92, 255))],
     "cinematic": [((8, 20, 30), (180, 90, 40)), ((10, 12, 28), (40, 110, 140)), ((25, 10, 20), (190, 120, 70))],
     "dreamy": [((60, 40, 90), (240, 180, 200)), ((40, 70, 110), (250, 210, 170)), ((90, 60, 120), (170, 220, 240))],
     "noir": [((5, 5, 5), (120, 120, 120)), ((15, 15, 15), (200, 200, 200))],
@@ -216,8 +223,11 @@ def generated_background(dest, w, h, seed, style="cinematic"):
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def assign_visuals(scenes, workdir, mode, mood, style, portrait, w, h, user_media=None, log=print, progress=None):
-    """mode: mix | stock | ai | mine | text"""
+def assign_visuals(scenes, workdir, mode, mood, style, portrait, w, h, user_media=None, log=print, progress=None,
+                   animation="auto"):
+    """mode: mix | stock | ai | mine | text (animated scenes)"""
+    from .animate import pick_effect
+    prev_fx = None
     user_media = list(user_media or [])
     used: set = set()
     orientation = "portrait" if portrait else "landscape"
@@ -262,11 +272,14 @@ def assign_visuals(scenes, workdir, mode, mood, style, portrait, w, h, user_medi
                 res = None
             if res:
                 break
-        if not res:
-            res = generated_background(os.path.join(workdir, f"bg_{i:03d}.jpg"), w, h, seed=i * 7919 + len(sc.text), style=style)
-        sc.src, sc.credit = res
-        sc.kind = "image" if sc.src.lower().endswith(IMG_EXT) else "video"
-        log(f"Scene {i + 1}/{len(scenes)}: {sc.kind} for “{q}”")
+        if not res:  # animated scene that moves with the music (no key needed)
+            prev_fx = pick_effect(sc.text + " " + (mood or ""), i, prev_fx, animation)
+            sc.src, sc.credit, sc.kind = prev_fx, "", "anim"
+            log(f"Scene {i + 1}/{len(scenes)}: animated {prev_fx}")
+        else:
+            sc.src, sc.credit = res
+            sc.kind = "image" if sc.src.lower().endswith(IMG_EXT) else "video"
+            log(f"Scene {i + 1}/{len(scenes)}: {sc.kind} for “{q}”")
         if progress:
             progress(i + 1, len(scenes))
     return scenes

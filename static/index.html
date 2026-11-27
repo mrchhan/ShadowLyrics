@@ -232,7 +232,7 @@
       <span class="chip" data-v="stock">Stock footage</span>
       <span class="chip" data-v="ai">AI images</span>
       <span class="chip" data-v="mine">My clips & photos</span>
-      <span class="chip" data-v="text">Animated backgrounds</span>
+      <span class="chip" data-v="text">Animated scenes</span>
     </div>
     <div class="hint" id="keysHint"></div>
     <div id="mineBox" hidden style="margin-top:10px">
@@ -243,13 +243,17 @@
     <input type="text" id="mood" placeholder="e.g. rainy city at night, golden hour romance, desert road trip">
     <div class="row3">
       <div><label>Style</label><select id="style">
-        <option value="cinematic">Cinematic (teal & orange)</option><option value="dreamy">Dreamy</option>
+        <option value="shadow" selected>Shadow (blue & red)</option><option value="cinematic">Cinematic (teal & orange)</option><option value="dreamy">Dreamy</option>
         <option value="noir">Noir (B&W)</option><option value="neon">Neon</option><option value="clean">Clean</option></select></div>
       <div><label>Format</label><select id="format">
         <option value="16:9">16:9 YouTube</option><option value="9:16">9:16 Reels / TikTok / Shorts</option><option value="1:1">1:1 Square</option></select></div>
       <div><label>Text animation</label><select id="animation">
         <option value="focus">Cinematic focus-pull</option><option value="karaoke">Karaoke highlight</option>
         <option value="rise">Rise & fade</option><option value="typewriter">Typewriter</option><option value="fade">Simple fade</option></select></div>
+      <div><label>Animated scenes</label><select id="animFx">
+        <option value="auto">Auto — match the lyrics</option><option value="particles">Light particles</option>
+        <option value="rays">Light rays</option><option value="stars">Warp stars</option><option value="waves">Neon waves</option>
+        <option value="visualizer">Music visualizer</option><option value="rain">Rain & lightning</option></select></div>
       <div><label>Text size</label><select id="textSize"><option value="large" selected>Large</option><option value="xl">Extra large</option><option value="medium">Medium</option></select></div>
       <div><label>English font</label><select id="font"><option>Anton</option><option>Montserrat</option><option>Lora</option></select></div>
       <div><label>Text position</label><select id="position"><option value="center">Centre</option><option value="bottom">Bottom</option></select></div>
@@ -259,6 +263,7 @@
       <div><label>Second language colour</label><input type="color" id="altColor" value="#ffd98a"></div>
       <div><label>Speed</label><select id="quality"><option value="standard">Best look</option><option value="fast">Faster render</option></select></div>
     </div>
+    <label class="check"><input type="checkbox" id="beatFx" checked> Beat effects — cut scenes on the beat, soft light flashes and camera shake on strong beats</label>
     <label class="check"><input type="checkbox" id="backdrop" checked> Soft shadow behind lyrics (keeps text readable on bright footage)</label>
     <label class="check"><input type="checkbox" id="upper" checked> UPPERCASE English lyrics</label>
     <div class="hint">Urdu, Hindi, Bengali and Arabic use built-in Noto fonts automatically (Nastaliq for Urdu). Visuals are searched in English — for non-English songs add a mood/theme above, or add English as the second language.</div>
@@ -324,7 +329,7 @@ function loadConfig() { return api("/api/config").then(c => {
   const miss = [];
   if (!c.stock) miss.push("stock footage (add a Pexels or Pixabay key)");
   if (!c.ai_images) miss.push("AI images (add an OpenAI key)");
-  $("keysHint").textContent = miss.length ? "Not set up yet: " + miss.join(", ") + ". Those scenes fall back to animated backgrounds." : "Stock footage and AI images are ready.";
+  $("keysHint").textContent = miss.length ? "Not set up yet: " + miss.join(", ") + ". Those scenes use animated scenes that move with the music instead." : "Stock footage and AI images are ready.";
   if (!c.stock) document.querySelector('[data-v=stock]').classList.add("off");
   if (!c.ai_images) document.querySelector('[data-v=ai]').classList.add("off");
   const w = c.whisper;
@@ -570,7 +575,7 @@ $("renderBtn").onclick = async () => {
     text_color: $("textColor").value, highlight_color: $("hiColor").value, uppercase: $("upper").checked,
     letterbox: $("letterbox").checked, quality: $("quality").value,
     lang1: $("lang1").value, lang2: $("lang2").value, lyrics2: $("lyrics2").value, bilingual_layout: $("layout").value,
-    text_size: $("textSize").value, backdrop: $("backdrop").checked, second_color: $("altColor").value,
+    text_size: $("textSize").value, beat_fx: $("beatFx").checked, animation_fx: $("animFx").value, backdrop: $("backdrop").checked, second_color: $("altColor").value,
     rights: $("rights").value, rights_note: $("rightsNote").value, credit: $("credit").value
   };
   $("renderBtn").disabled = true; $("out").innerHTML = ""; document.body.classList.add("rendering"); $("log").textContent = "";

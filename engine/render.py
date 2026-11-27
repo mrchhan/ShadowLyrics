@@ -32,8 +32,12 @@ def size_for(fmt):
 
 
 # ---------------------------------------------------------------- scene clips
-def make_clip(scene, idx, length, w, h, out, quality="standard"):
+def make_clip(scene, idx, length, w, h, out, quality="standard", A=None, style="shadow"):
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-an"]
+    if scene.kind == "anim":  # animated scene that follows the music
+        from . import animate
+        return animate.render_scene(scene.src, out, w, h, scene.start, length, A, style, seed=idx * 7919 + 11,
+                                    quality=quality)
     if scene.kind == "video":
         vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
               f"setpts=1.12*PTS,fps={FPS},setsar=1")  # gentle slow-motion feel
@@ -61,8 +65,9 @@ def make_clip(scene, idx, length, w, h, out, quality="standard"):
     return out
 
 
-def stitch(clips, durations, out, transitions):
-    """Crossfade clips. Every clip except the last is XF seconds longer than its scene."""
+def stitch(clips, durations, out, transitions, xf=None):
+    """Crossfade clips. Every clip is `xf` seconds longer than its scene."""
+    XF = xf if xf is not None else globals()["XF"]
     if len(clips) == 1:
         run([FFMPEG, "-y", "-v", "error", "-i", clips[0], "-c", "copy", out])
         return out
@@ -84,6 +89,8 @@ def stitch(clips, durations, out, transitions):
 
 # ---------------------------------------------------------------- looks
 GRADES = {
+    "shadow": "eq=contrast=1.08:saturation=1.08:gamma=0.97,"
+              "colorbalance=rs=-0.03:bs=0.08:rh=0.07:bh=0.02,vignette=angle=PI/5,noise=alls=4:allf=t+u",
     "cinematic": "eq=contrast=1.08:saturation=1.05:gamma=0.97,"
                  "colorbalance=rs=-0.06:bs=0.06:rh=0.07:gh=0.01:bh=-0.06,vignette=angle=PI/5,noise=alls=5:allf=t+u",
     "dreamy": "eq=contrast=0.94:saturation=1.15:brightness=0.03,colorbalance=rh=0.04:bh=0.03,"
@@ -93,6 +100,7 @@ GRADES = {
     "clean": "eq=saturation=1.04",
 }
 TRANSITIONS = {
+    "shadow": ["fade", "fadeblack", "dissolve", "fade"],
     "cinematic": ["fade", "fadeblack", "fade", "dissolve"],
     "dreamy": ["fade", "dissolve", "fadewhite", "fade"],
     "noir": ["fadeblack", "fade"],
@@ -435,10 +443,40 @@ def _add_brand(ass_path, w, h, letterbox):
     return brand
 
 
-def finish(base_video, audio, ass_path, out, style, letterbox, w, h):
+FLASH_COLOURS = {"shadow": ["#4A7DFF", "#FF3D5A"], "cinematic": ["#FFD9A0"], "dreamy": ["#FFE6F2"],
+                 "noir": ["#FFFFFF"], "neon": ["#FF3CC8", "#3CF0FF"], "clean": ["#FFFFFF"]}
+
+
+def beat_flash_events(strong, w, h, style, start_after=1.0):
+    """Soft full-frame glow on strong beats (gentle: ≤20% opacity, never more than ~1 per second)."""
+    cols = FLASH_COLOURS.get(style, ["#FFFFFF"])
+    out, last = [], -9.0
+    for k, b in enumerate(strong):
+        if b < start_after or b - last < 0.9:
+            continue
+        last = b
+        c = _c(cols[k % len(cols)])
+        out.append(f"Dialogue: 0,{_t(b)},{_t(b + 0.32)},Lyric,,0,0,0,,"
+                   f"{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\blur30\\1c{c}\\1a&HCC&\\t(0,320,\\1a&HFF&)}}"
+                   f"m 0 0 l {w} 0 {w} {h} 0 {h}{{\\p0}}")
+    return out
+
+
+def _shake_filter(strong, w, h):
+    """Subtle camera shake on strong beats (the lyrics and Shadow mark stay steady)."""
+    terms = [f"between(t,{b:.2f},{b + 0.22:.2f})*({b + 0.22:.2f}-t)/0.22" for b in strong[:400]]
+    if not terms:
+        return ""
+    e = "+".join(terms)
+    amp = max(4, int(w * 0.004))
+    return (f"scale=iw*1.03:ih*1.03,crop={w}:{h}:x='(iw-ow)/2+{amp}*sin(t*61)*({e})'"
+            f":y='(ih-oh)/2+{amp}*cos(t*47)*({e})',")
+
+
+def finish(base_video, audio, ass_path, out, style, letterbox, w, h, strong=None):
     brand = _add_brand(ass_path, w, h, letterbox)
     grade = GRADES.get(style, GRADES["cinematic"])
-    chain = grade
+    chain = (_shake_filter(strong, w, h) if strong else "") + grade
     if letterbox:
         chain += (f",drawbox=x=0:y=0:w=iw:h={letterbox}:color=black:t=fill,"
                   f"drawbox=x=0:y=ih-{letterbox}:w=iw:h={letterbox}:color=black:t=fill")
