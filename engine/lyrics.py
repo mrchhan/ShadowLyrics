@@ -141,11 +141,37 @@ def transcribe(audio_path: str, engine: str = "auto", model_size: str | None = N
     raise RuntimeError("No transcription engine. Install faster-whisper or set OPENAI_API_KEY.")
 
 
+_MODELS = {}
+
+
+def _whisper_model(size):
+    """Load once and reuse (loading takes several seconds; the first ever load downloads ~500 MB)."""
+    from faster_whisper import WhisperModel
+    if size not in _MODELS:
+        _MODELS[size] = WhisperModel(size, device="auto", compute_type="default")
+    return _MODELS[size]
+
+
+def _decode_for_whisper(audio_path):
+    """Decode with FFmpeg to 16 kHz mono float32 — avoids PyAV version problems inside faster-whisper."""
+    import subprocess
+    import numpy as np
+    ffmpeg = os.getenv("FFMPEG_PATH", "ffmpeg")
+    p = subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-i", audio_path, "-f", "f32le", "-ac", "1",
+                        "-ar", "16000", "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if p.returncode != 0 or not p.stdout:
+        raise RuntimeError("Couldn't read the audio for transcription: " + p.stderr.decode(errors="ignore")[-300:])
+    return np.frombuffer(p.stdout, dtype=np.float32).copy()
+
+
 def _transcribe_local(audio_path, size, log, language=None):
     from faster_whisper import WhisperModel
     log(f"Transcribing locally with Whisper '{size}' (first run downloads the model)…")
-    model = WhisperModel(size, device="auto", compute_type="default")
-    segs, _info = model.transcribe(audio_path, word_timestamps=True, vad_filter=True, language=language)
+    model = _whisper_model(size)
+    log("Reading the audio…")
+    audio = _decode_for_whisper(audio_path)
+    log("Listening to the vocals…")
+    segs, _info = model.transcribe(audio, word_timestamps=True, vad_filter=True, language=language)
     lines = []
     for s in segs:
         words = [[w.start, w.end, w.word.strip()] for w in (s.words or []) if w.word.strip()]
