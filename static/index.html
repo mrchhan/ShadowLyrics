@@ -72,11 +72,15 @@
   .chip:hover{border-color:var(--blue)}
   .chip.on{border-color:transparent;color:#fff;background:linear-gradient(var(--panel2),var(--panel2)) padding-box,var(--grad) border-box;border:1px solid transparent;box-shadow:0 0 16px -4px rgba(74,125,255,.55)}
   .chip.off{opacity:.45}
-  .results{max-height:220px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}
+  .results{max-height:340px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}
   .results div{padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
   .results div:hover{background:rgba(31,107,255,.1)}
   .tag{font-size:10px;padding:2px 6px;border-radius:5px;margin-left:6px;border:1px solid var(--line);color:var(--mute)}
   .tag.s{color:var(--ok);border-color:#24584a}
+  .tag.w{color:#ffb86b;border-color:#5a4020} .tag.x{color:var(--err);border-color:#5a2030}
+  .mrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;cursor:default!important}
+  .mrow audio{width:100%;height:30px;margin-top:6px}
+  .mrow button{padding:7px 12px;font-size:13px}
   .bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:12px 0 6px}
   .bar div{height:100%;width:0;background:var(--grad);background-size:200% 100%;transition:width .4s;animation:sheen 1.6s ease-in-out infinite alternate;box-shadow:0 0 12px rgba(122,92,255,.7)}
   #log{font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre-wrap;margin-top:8px}
@@ -141,13 +145,38 @@
       <div class="st" id="s_OPENAI_API_KEY"></div>
       <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Create a key at platform.openai.com/api-keys (add billing credit first)</a>
     </div>
+    <div class="keyrow">
+      <label>Jamendo — free Creative Commons songs (Find free music)</label>
+      <div class="row"><input type="password" id="k_JAMENDO_CLIENT_ID" autocomplete="off" placeholder="Paste your Jamendo Client ID"><button data-test="JAMENDO_CLIENT_ID">Test</button><button data-clear="JAMENDO_CLIENT_ID">Remove</button></div>
+      <div class="st" id="s_JAMENDO_CLIENT_ID"></div>
+      <a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">Get a free key: sign up at devportal.jamendo.com → create an app → copy the Client ID</a>
+    </div>
     <div class="row" style="margin-top:16px"><button class="primary" id="saveKeys" style="padding:11px">SAVE MY KEYS</button><button id="closeKeys">Close</button></div>
     <div class="hint" id="keysMsg"></div>
   </section>
   <section>
     <h2><i>01</i>Song</h2>
-    <div class="drop" id="audioDrop">Tap to choose the song's audio (MP3, WAV, M4A, FLAC)</div>
-    <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+    <div class="tabs" id="songTabs">
+      <button data-s="file" class="on">My file</button>
+      <button data-s="free">Find free music</button>
+      <button data-s="link">From a link</button>
+    </div>
+    <div id="s-file">
+      <div class="drop" id="audioDrop">Tap to choose the song's audio (MP3, WAV, M4A, FLAC)</div>
+      <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+    </div>
+    <div id="s-free" hidden>
+      <div class="row"><input type="text" id="mq" placeholder="Search free songs: mood, genre, artist… e.g. romantic pop"><button id="mSearch">Search Jamendo</button></div>
+      <label class="check"><input type="checkbox" id="mVocal" checked> Songs with vocals only (needed for lyrics)</label>
+      <div class="results" id="mResults" hidden></div>
+      <div class="hint">Free Creative Commons songs from Jamendo. Licence and credit are filled in for you. Needs your own free Jamendo key (⚙ My API keys).</div>
+    </div>
+    <div id="s-link" hidden>
+      <div class="row"><input type="text" id="aLink" placeholder="https://… link to an audio file you own"><button id="aFetch">Fetch audio</button></div>
+      <div class="hint">Works with Google Drive, Dropbox and OneDrive links shared as “Anyone with the link”, or a direct link to an MP3/WAV on your website. Streaming sites (YouTube, Spotify…) aren't supported.</div>
+    </div>
+    <div id="audioStatus" class="hint"></div>
+    <div id="licBox" class="note" hidden></div>
     <div class="row">
       <div><label>Song title</label><input type="text" id="title" placeholder="Title"></div>
       <div><label>Artist</label><input type="text" id="artist" placeholder="Artist"></div>
@@ -268,7 +297,7 @@
 const $ = id => document.getElementById(id);
 let audio = null, mediaIds = [], visual = "mix", cfg = {};
 
-const KEY_NAMES = ["PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY"];
+const KEY_NAMES = ["PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY", "JAMENDO_CLIENT_ID"];
 let keyMode = "local";
 function browserKeys() { try { return JSON.parse(localStorage.getItem("shadowlyrics_keys") || "{}"); } catch (e) { return {}; } }
 function setBrowserKeys(k) { try { localStorage.setItem("shadowlyrics_keys", JSON.stringify(k)); } catch (e) {} }
@@ -351,7 +380,57 @@ $("saveKeys").onclick = async () => {
 };
 loadKeys().then(loadConfig).catch(e => $("stage").innerHTML = `<span class="err">${e.message}</span>`);
 
-// ---- audio
+// ---- audio: my file / free music / link
+function fmtDur(d) { return `${Math.floor(d/60)}:${String(Math.round(d%60)).padStart(2,"0")}`; }
+function setAudio(a, label) {
+  audio = a;
+  $("audioStatus").innerHTML = `<span class="ok">♪ ${label.replace(/</g,"&lt;")} · ${fmtDur(a.duration)} — ready</span>`;
+}
+document.querySelectorAll("#songTabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#songTabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["file","free","link"].forEach(t => $("s-"+t).hidden = t !== b.dataset.s);
+});
+$("mq").onkeydown = e => { if (e.key === "Enter") $("mSearch").click(); };
+$("mSearch").onclick = async () => {
+  const q = $("mq").value.trim();
+  $("mResults").hidden = false; $("mResults").innerHTML = "<div>Searching…</div>";
+  try {
+    const {results} = await api(`/api/music/search?q=${encodeURIComponent(q)}&vocal=${$("mVocal").checked ? 1 : 0}`);
+    $("mResults").innerHTML = results.length ? "" : "<div>No songs found. Try other words, or untick “vocals only”.</div>";
+    results.forEach(t => {
+      const d = document.createElement("div"); d.className = "mrow";
+      const lic = t.licence;
+      const tag = !lic.can_publish ? '<span class="tag x">PERSONAL USE ONLY</span>' : (lic.commercial ? '<span class="tag s">FREE TO PUBLISH</span>' : '<span class="tag w">NON-COMMERCIAL</span>');
+      d.innerHTML = `<div><b></b> — <span></span>${t.duration ? `<span class="tag">${fmtDur(t.duration)}</span>` : ""}${tag}<span class="tag">${lic.name}</span>
+        <audio controls preload="none"></audio></div><button>Use this</button>`;
+      d.querySelector("b").textContent = t.title; d.querySelector("span").textContent = t.artist;
+      d.querySelector("audio").src = t.preview;
+      d.querySelector("button").onclick = async ev => {
+        const btn = ev.target; btn.disabled = true; btn.textContent = "Downloading…";
+        try {
+          const a = await api("/api/music/fetch", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: t.id})});
+          setAudio(a, `${t.artist} – ${t.title}`);
+          $("title").value = t.title; $("artist").value = t.artist; $("q").value = `${t.artist} ${t.title}`;
+          $("rights").value = a.rights; $("rightsNote").value = a.rights_note; $("credit").value = t.credit;
+          $("licBox").hidden = false;
+          $("licBox").innerHTML = `<b>${lic.name}</b> — ${lic.verdict} The credit line and music rights below have been filled in for you. Lyrics: try Find online, or Transcribe from audio.`;
+          btn.textContent = "✓ Using this";
+        } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = "Use this"; }
+      };
+      $("mResults").appendChild(d);
+    });
+  } catch (e) { $("mResults").innerHTML = `<div class="err">${e.message}</div>`; }
+};
+$("aFetch").onclick = async () => {
+  const url = $("aLink").value.trim(); if (!url) return;
+  $("aFetch").disabled = true; $("aFetch").textContent = "Fetching…"; $("audioStatus").textContent = "Downloading the audio…";
+  try {
+    const a = await api("/api/audio/url", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({url})});
+    setAudio(a, a.name); $("licBox").hidden = true;
+    if (!$("title").value) $("title").value = a.name.replace(/\.[^.]+$/, "");
+  } catch (e) { $("audioStatus").innerHTML = `<span class="err">${e.message}</span>`; }
+  $("aFetch").disabled = false; $("aFetch").textContent = "Fetch audio";
+};
 $("audioDrop").onclick = () => $("audioFile").click();
 $("audioFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -360,7 +439,7 @@ $("audioFile").onchange = async e => {
   try {
     audio = await api("/api/audio", {method: "POST", body: fd});
     $("audioDrop").textContent = `♪ ${f.name} · ${Math.floor(audio.duration/60)}:${String(Math.round(audio.duration%60)).padStart(2,"0")}`;
-    $("audioDrop").classList.add("has");
+    $("audioDrop").classList.add("has"); setAudio(audio, f.name); $("licBox").hidden = true;
     if (!$("title").value) {
       const base = f.name.replace(/\.[^.]+$/, ""); const parts = base.split(" - ");
       if (parts.length > 1) { $("artist").value = parts[0].trim(); $("title").value = parts.slice(1).join(" - ").trim(); }

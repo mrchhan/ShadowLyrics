@@ -10,6 +10,7 @@
 | All text styles, languages (Urdu, English, Hindi, Bengali, Arabic), two-language mode | No |
 | Transcribing vocals on your own PC (local Whisper) | No |
 | Stock video clips | Your own **Pexels** and/or **Pixabay** key (free) |
+| Find free music (Creative Commons songs) | Your own **Jamendo** key (free) |
 | AI images, automatic translation, cloud transcription | Your own **OpenAI** key (paid, billed to you) |
 
 ---
@@ -54,7 +55,7 @@
    ```
    You should see version information.
 
-> No `winget`? Download the “release full” build from <https://www.gyan.dev/ffmpeg/builds/> and unzip it to `C:\ffmpeg`. Then either add `C:\ffmpeg\bin` to your PATH, or set these two lines in the app's `.env` file (section 6.5):
+> No `winget`? Download the “release full” build from <https://www.gyan.dev/ffmpeg/builds/> and unzip it to `C:\ffmpeg`. Then either add `C:\ffmpeg\bin` to your PATH, or set these two lines in the app's `.env` file (section 6.6):
 > `FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe` and `FFPROBE_PATH=C:\ffmpeg\bin\ffprobe.exe`
 
 ## 5. Start the app
@@ -89,13 +90,25 @@ Click **⚙ My API keys** at the top of the app, or **Add my keys →** on the y
 4. Go to <https://platform.openai.com/api-keys>, click **Create new secret key**, and copy it. It is shown only once.
 5. Paste it into **OpenAI**, click **Test**, then **SAVE MY KEYS**.
 
-### 6.4 Where your keys are kept
+### 6.4 Jamendo: free songs for “Find free music” (optional)
+1. Go to <https://devportal.jamendo.com/> and sign up (free).
+2. Create an application (any name, e.g. *ShadowLyrics*). You'll get a **Client ID**.
+3. Paste the Client ID into **Jamendo**, click **Test**, then **SAVE MY KEYS**.
+
+Each song shows its licence:
+- **FREE TO PUBLISH:** you can post it anywhere, as long as you keep the credit.
+- **NON-COMMERCIAL:** you can post it with credit, but don't monetize the video or use it in ads.
+- **PERSONAL USE ONLY** (“No Derivatives”): the licence doesn't allow putting the music into a video you publish.
+
+ShadowLyrics fills in the credit line and music rights for you.
+
+### 6.5 Where your keys are kept
 - They're saved in a file called **`.env`** inside your ShadowLyrics folder, **on your computer only**.
 - `.env` is listed in `.gitignore`, so it is **never uploaded to GitHub**, even if you publish your own copy.
 - To change a key, paste a new one and click Save. To delete one, click **Remove**.
 - If you ever think a key has leaked, delete it on the provider's website (Pexels, Pixabay or OpenAI) and create a new one.
 
-### 6.5 Editing `.env` by hand (advanced)
+### 6.6 Editing `.env` by hand (advanced)
 Open `.env` in Notepad. Lines look like `PEXELS_API_KEY=your-key`. Save the file and restart the app.
 
 ## 7. Free transcription on your own PC (optional)
@@ -107,7 +120,10 @@ Open `.env` in Notepad. Lines look like `PEXELS_API_KEY=your-key`. Save the file
 
 ## 8. Make your first video
 
-1. **Song:** choose the audio file. Title and artist fill in automatically from the file name.
+1. **Song:** add the audio in one of three ways:
+   - **My file:** an MP3/WAV/M4A/FLAC on your computer.
+   - **Find free music:** search free Creative Commons songs (needs your Jamendo key). Licence, credit and rights are filled in for you.
+   - **From a link:** paste a Google Drive, Dropbox or OneDrive link shared as “Anyone with the link”, or a direct link to an audio file on your website. Streaming sites like YouTube and Spotify aren't supported.
 2. **Lyrics:** search online, transcribe, or paste them. Pick the song language and, if you like, a second language to show underneath.
 3. **Look:** choose the visuals, style, format (YouTube 16:9 or Reels/Shorts 9:16), text animation and size.
 4. **Music rights:** choose what gives you the right to publish the song (required).
@@ -163,5 +179,6 @@ Download the new version and copy it over your old folder. **Keep your `.env` fi
 | Urdu, Arabic or Hindi shows as boxes | Make sure the `fonts` folder is next to `app.py` (don't move files out of the folder) |
 | “branding files have been modified” | A file in `engine` was changed. Re-download ShadowLyrics, keeping your `.env` |
 | “App window extra skipped” or “Local transcription skipped” during setup | Your Python may be too new for that extra. The app still works (in your browser / without local Whisper). For both extras, install Python 3.12 from python.org, delete the `.venv` folder and run the .bat again: it picks 3.12 automatically |
+| “That link opens a web page” | Share the file as “Anyone with the link”; for websites, link straight to the .mp3 file |
 | Rendering is slow | Choose **Speed → Faster render**; close other heavy apps |
 | Transcription is slow | Normal on CPU. Use `WHISPER_MODEL=base` for speed, or an OpenAI key |

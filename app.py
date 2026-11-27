@@ -32,6 +32,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from engine import keys as K  # noqa: E402
 from engine import lyrics as L  # noqa: E402
+from engine import music as M  # noqa: E402
 from engine.pipeline import RIGHTS, run_job  # noqa: E402
 from engine.render import probe_duration  # noqa: E402
 
@@ -125,6 +126,7 @@ KEY_TESTS = {
     "PEXELS_API_KEY": ("https://api.pexels.com/videos/search?query=sky&per_page=1", lambda k: {"Authorization": k}, None),
     "PIXABAY_API_KEY": ("https://pixabay.com/api/videos/?q=sky&per_page=3", None, "key"),
     "OPENAI_API_KEY": ("https://api.openai.com/v1/models", lambda k: {"Authorization": f"Bearer {k}"}, None),
+    "JAMENDO_CLIENT_ID": ("https://api.jamendo.com/v3.0/tracks/?format=json&limit=1", None, "client_id"),
 }
 
 
@@ -186,6 +188,10 @@ def test_key(body: dict):
         r = rq.get(url + (f"&{param}={key}" if param else ""), headers=hdr(key) if hdr else None, timeout=20)
     except Exception as e:
         return {"ok": False, "message": f"Couldn't reach the service: {e}"}
+    if r.ok and name == "JAMENDO_CLIENT_ID":
+        h = (r.json().get("headers") or {})
+        if h.get("status") != "success":
+            return {"ok": False, "message": "Key was rejected — check you copied the Client ID."}
     if r.ok:
         return {"ok": True, "message": "Key works ✓"}
     if r.status_code in (401, 403):
@@ -204,6 +210,53 @@ def upload_audio(file: UploadFile = File(...)):
         os.remove(path)
         raise HTTPException(400, "Couldn't read that audio file")
     return {"id": uid, "duration": dur, "name": file.filename}
+
+
+def _register_audio(path: str, name: str) -> dict:
+    try:
+        dur = probe_duration(path)
+    except Exception:
+        os.remove(path)
+        raise HTTPException(400, "That file isn't audio ShadowLyrics can read (try MP3, WAV, M4A or FLAC).")
+    return {"id": os.path.basename(path).split(".")[0], "duration": dur, "name": name}
+
+
+@app.post("/api/audio/url")
+def audio_from_link(body: dict):
+    """Fetch audio from a direct link the user owns (Google Drive, Dropbox, OneDrive, their website)."""
+    raw = (body.get("url") or "").strip()
+    try:
+        url = M.normalise_link(raw)
+        path = M.download_audio(url, os.path.join(UPLOADS, uuid.uuid4().hex[:12]), MAX_MB)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    return _register_audio(path, M.link_name(raw))
+
+
+@app.get("/api/music/search")
+def music_search(q: str = "", vocal: int = 1):
+    try:
+        return {"results": M.search_jamendo(q, bool(vocal))}
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/music/fetch")
+def music_fetch(body: dict):
+    """Download a Jamendo track (looked up again by id) and return it with its licence details."""
+    try:
+        track, url = M.get_jamendo_track(str(body.get("id", "")))
+        if not url:
+            raise RuntimeError("The artist hasn't allowed downloads for this track.")
+        path = M.download_audio(url, os.path.join(UPLOADS, uuid.uuid4().hex[:12]), MAX_MB, check=False)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    audio = _register_audio(path, f"{track['artist']} - {track['title']}")
+    lic = track["licence"]
+    audio["track"] = track
+    audio["rights"] = "cc" if lic["can_publish"] else "personal"
+    audio["rights_note"] = f"{lic['name']} {lic['url']} | Track: {track['page']}"
+    return audio
 
 
 @app.post("/api/media")

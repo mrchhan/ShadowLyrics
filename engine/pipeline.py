@@ -12,6 +12,7 @@ from . import visuals as V
 RIGHTS = {
     "own": "My own original song",
     "licensed": "Royalty-free / licensed track (I hold the licence)",
+    "cc": "Creative Commons music (e.g. Jamendo), credited to the artist",
     "ai_music": "AI-generated music with a commercial licence",
     "public_domain": "Public domain recording and lyrics",
     "permission": "Written permission from the rights holder",

@@ -12,6 +12,7 @@ The same app runs on your **desktop** and on the **web**: a desktop window when 
 
 | Step | Options |
 |---|---|
+| **Song audio** | Your own file, **free Creative Commons songs from Jamendo** (licence and credit filled in automatically), or a **link** to a file you own (Google Drive, Dropbox, OneDrive, your website). No ripping from YouTube/Spotify. |
 | **Lyrics** | Find synced lyrics online (LRCLIB, free), transcribe the vocals with Whisper (local and free, or the OpenAI API), or paste/type them. Plain pasted lyrics are timed automatically to the vocals. Everything goes into an editor first, so you can fix mistakes. |
 | **Visuals** | Stock footage (Pexels / Pixabay, free for commercial use), AI images (OpenAI) with slow camera moves, your own clips and photos, or generated animated backgrounds. *Mix* alternates between them. Each scene's search uses keywords from its lyrics plus your mood/theme. |
 | **Cinematic look** | Style grades (Cinematic teal & orange, Dreamy, Noir, Neon, Clean), film grain, vignette, 2.39:1 letterbox bars, crossfades, slow-motion stock clips, and push-in / pull-out / pan camera moves on stills. |

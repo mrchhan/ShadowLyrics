@@ -8,7 +8,7 @@ KEY_MODE=browser (public website):      each visitor's keys stay in their own br
 import contextvars
 import os
 
-NAMES = ("PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY")
+NAMES = ("PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY", "JAMENDO_CLIENT_ID")
 _request_keys: contextvars.ContextVar = contextvars.ContextVar("request_keys", default=None)
 
 
