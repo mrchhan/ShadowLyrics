@@ -5,6 +5,7 @@ import threading
 import time
 import webbrowser
 
+from engine.paths import RES  # noqa: F401  (sets up paths/logging for the installed app)
 import uvicorn
 
 from app import app
@@ -29,7 +30,7 @@ if __name__ == "__main__":
     opened = False
     try:
         import webview  # pip install pywebview  → native window
-        here = os.path.dirname(os.path.abspath(__file__))
+        here = RES
         # Windows needs an .ico for the window icon (a .png crashes the window); other systems use the .png
         icon = os.path.join(here, "assets", "icon.ico" if os.name == "nt" else "icon.png")
         webview.create_window("ShadowLyrics", url, width=1320, height=900, min_size=(900, 640))

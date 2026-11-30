@@ -11,7 +11,8 @@ _BRAND_SHA256 = "0eb4232ca1ddca3ec0eaf30325d7908618de1fc095c6ccb6384a66dbbf194d9
 FFPROBE = os.getenv("FFPROBE_PATH", "ffprobe")
 FPS = 30
 XF = 0.8  # crossfade seconds
-FONTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fonts")
+from .paths import FROZEN, RES  # noqa: E402
+FONTS_DIR = os.path.join(RES, "fonts")
 
 
 def run(cmd, log=None):
@@ -422,7 +423,8 @@ def _brand_ok():
     """The Shadow Creative Studio mark is part of the licence: refuse to render if its file was changed."""
     import hashlib
     from . import brand
-    with open(brand.__file__, "rb") as f:
+    src = os.path.join(RES, "engine", "brand.py") if FROZEN else brand.__file__
+    with open(src, "rb") as f:
         digest = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
     if digest != _BRAND_SHA256:
         raise RuntimeError("ShadowLyrics branding files have been modified. Restore the original "

@@ -23,6 +23,7 @@ The same app runs on your **desktop** and on the **web**: a desktop window when 
 | **Branding** | Every video carries a permanent **ShadowLyrics · Shadow Creative Studio** mark: in the cinema bar on widescreen videos, and at the top on vertical and square ones. The MP4's metadata also names ShadowLyrics. It can't be turned off: the renderer refuses to run if the branding file is altered, and the [LICENSE](LICENSE) forbids removing it. |
 | **Rights** | You choose the rights basis for every video. It's saved as `rights.json` with your licence note, the footage credits and a ready-to-paste upload description. |
 
+> **Download (Windows):** get **ShadowLyrics-Setup.exe** from the [latest release](https://github.com/mrchhan/ShadowLyrics/releases/latest). It includes everything, so you don't need Python or FFmpeg.
 > **Installation:** see **[INSTALL.md](INSTALL.md)** for full step-by-step setup.
 > **API keys:** ShadowLyrics ships with **no keys**. Every user adds their **own** keys in the app (**⚙ My API keys**). They're saved only on that user's computer, or only in their browser on a hosted site.
 

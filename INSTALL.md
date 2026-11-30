@@ -15,6 +15,19 @@
 
 ---
 
+## Easiest way: the Windows installer (recommended)
+
+1. Go to the latest release: <https://github.com/mrchhan/ShadowLyrics/releases/latest>
+2. Download **ShadowLyrics-Setup-x.y.z.exe** and run it.
+3. If Windows shows “Windows protected your PC”, click **More info** → **Run anyway** (the app isn't code-signed yet).
+4. Follow the steps. ShadowLyrics gets a desktop shortcut and a Start-menu entry with the Shadow icon.
+
+Everything is included, so you don't need Python or FFmpeg. Your keys and videos are kept in `%LOCALAPPDATA%\ShadowLyrics` (paste that into File Explorer's address bar to open the folder). To uninstall, use **Windows Settings → Apps**.
+
+The rest of this guide is for running ShadowLyrics **from the source code** instead (developers, Mac or Linux).
+
+---
+
 ## 1. What you need
 
 - Windows 10 or 11 (Mac and Linux: see section 9)

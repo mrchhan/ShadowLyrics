@@ -11,7 +11,9 @@ import time
 import traceback
 import uuid
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from engine.paths import HOME, RES  # noqa: E402  (must come first: sets FFmpeg paths and logging)
+
+ROOT = HOME  # your files: .env, data
 
 
 def _load_env():
@@ -133,7 +135,7 @@ KEY_TESTS = {
 def _write_env(updates: dict):
     """Save keys to .env on THIS computer only (it is in .gitignore, so it never reaches GitHub)."""
     if not os.path.exists(ENV_PATH):
-        example = os.path.join(ROOT, ".env.example")
+        example = os.path.join(RES, ".env.example")
         shutil.copy(example, ENV_PATH) if os.path.exists(example) else open(ENV_PATH, "w").close()
     lines = open(ENV_PATH, encoding="utf-8").read().splitlines()
     for name, value in updates.items():
@@ -377,7 +379,7 @@ def job_file(jid: str, kind: str):
     return FileResponse(os.path.join(jdir, name), filename=name)
 
 
-app.mount("/", StaticFiles(directory=os.path.join(ROOT, "static"), html=True), name="static")
+app.mount("/", StaticFiles(directory=os.path.join(RES, "static"), html=True), name="static")
 
 if __name__ == "__main__":
     import uvicorn
